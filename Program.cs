@@ -1,15 +1,15 @@
-using System.Text.Json.Serialization;
+﻿using System.Text.Json.Serialization;
 using HelpdeskAPI.Data;
 using HelpdeskAPI.Models;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// 1. Configurar puerto dinámico para contenedores (Render)
+// 1. Configurar puerto dinÃ¡mico para contenedores (Render)
 var port = Environment.GetEnvironmentVariable("PORT") ?? "8080";
 builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
 
-// 2. Configurar política de CORS abierta para frontends externos
+// 2. Configurar polÃ­tica de CORS abierta para frontends externos
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowAll", policy =>
@@ -35,7 +35,7 @@ builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
 
-// 5. Inicializar base de datos SQLite y cargar tickets de prueba si está vacía
+// 5. Inicializar base de datos SQLite y cargar tickets de prueba si estÃ¡ vacÃ­a
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -47,7 +47,7 @@ using (var scope = app.Services.CreateScope())
             new Ticket
             {
                 Titulo = "Falla de conectividad VPN Sucursal Linares",
-                Descripcion = "Usuarios administrativos reportan pérdida intermitente de túnel IPsec hacia servidor central.",
+                Descripcion = "Usuarios administrativos reportan pÃ©rdida intermitente de tÃºnel IPsec hacia servidor central.",
                 FechaCreacion = DateTime.UtcNow.AddHours(-5),
                 Estado = EstadoTicket.EscaladoNivel2,
                 Prioridad = PrioridadTicket.Alta,
@@ -55,8 +55,8 @@ using (var scope = app.Services.CreateScope())
             },
             new Ticket
             {
-                Titulo = "Error de sincronización en terminal POS Caja 3",
-                Descripcion = "El servicio local de facturación devuelve timeout al consultar inventario.",
+                Titulo = "Error de sincronizaciÃ³n en terminal POS Caja 3",
+                Descripcion = "El servicio local de facturaciÃ³n devuelve timeout al consultar inventario.",
                 FechaCreacion = DateTime.UtcNow.AddHours(-2),
                 Estado = EstadoTicket.EnProceso,
                 Prioridad = PrioridadTicket.Critica,
@@ -65,7 +65,7 @@ using (var scope = app.Services.CreateScope())
             new Ticket
             {
                 Titulo = "Solicitud de alta de cuenta y permisos ERP",
-                Descripcion = "Crear credenciales de acceso para nuevo analista de logística.",
+                Descripcion = "Crear credenciales de acceso para nuevo analista de logÃ­stica.",
                 FechaCreacion = DateTime.UtcNow.AddMinutes(-45),
                 Estado = EstadoTicket.Abierto,
                 Prioridad = PrioridadTicket.Media,
@@ -73,8 +73,8 @@ using (var scope = app.Services.CreateScope())
             },
             new Ticket
             {
-                Titulo = "Actualización de certificado SSL portal interno",
-                Descripcion = "Renovación preventiva de certificado en servidor web IIS.",
+                Titulo = "ActualizaciÃ³n de certificado SSL portal interno",
+                Descripcion = "RenovaciÃ³n preventiva de certificado en servidor web IIS.",
                 FechaCreacion = DateTime.UtcNow.AddDays(-1),
                 Estado = EstadoTicket.Resuelto,
                 Prioridad = PrioridadTicket.Baja,
@@ -85,7 +85,7 @@ using (var scope = app.Services.CreateScope())
     }
 }
 
-// 6. Habilitar Swagger en todos los entornos y servirlo en la raíz "/"
+// 6. Habilitar Swagger en todos los entornos y servirlo en la raÃ­z "/"
 app.UseSwagger();
 app.UseSwaggerUI(options =>
 {
@@ -101,6 +101,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseAuthorization();
+app.MapGet("/", () => Results.Redirect("/index.html")).ExcludeFromDescription();
 app.MapControllers();
 
 app.Run();
