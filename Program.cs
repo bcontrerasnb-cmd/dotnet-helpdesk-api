@@ -1,9 +1,15 @@
+using System.Text.Json.Serialization;
 using HelpdeskAPI.Data;
+using HelpdeskAPI.Models;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// 1. Configurar política de CORS para permitir conexión desde el Frontend
+// 1. Configurar puerto dinámico para contenedores (Render)
+var port = Environment.GetEnvironmentVariable("PORT") ?? "8080";
+builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
+
+// 2. Configurar política de CORS abierta para frontends externos
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowAll", policy =>
@@ -12,28 +18,88 @@ builder.Services.AddCors(options =>
               .AllowAnyHeader());
 });
 
-// 2. Registrar el DbContext con la cadena de conexión a SQL Server (LocalDB)
+// 3. Registrar DbContext con SQLite
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? "Data Source=helpdesk.db";
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+    options.UseSqlite(connectionString));
 
-// 3. Agregar servicios para Controladores REST y Swagger (Swashbuckle)
-builder.Services.AddControllers();
+// 4. Controladores REST con soporte de enums como texto y Swagger
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+    });
+
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
 
-// 4. Activar interfaz visual de Swagger en entorno de desarrollo
-if (app.Environment.IsDevelopment())
+// 5. Inicializar base de datos SQLite y cargar tickets de prueba si está vacía
+using (var scope = app.Services.CreateScope())
 {
-    app.UseSwagger();
-    app.UseSwaggerUI();
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    db.Database.EnsureCreated();
+
+    if (!db.Tickets.Any())
+    {
+        db.Tickets.AddRange(
+            new Ticket
+            {
+                Titulo = "Falla de conectividad VPN Sucursal Linares",
+                Descripcion = "Usuarios administrativos reportan pérdida intermitente de túnel IPsec hacia servidor central.",
+                FechaCreacion = DateTime.UtcNow.AddHours(-5),
+                Estado = EstadoTicket.EscaladoNivel2,
+                Prioridad = PrioridadTicket.Alta,
+                UsuarioAsignado = "Bastian Contreras"
+            },
+            new Ticket
+            {
+                Titulo = "Error de sincronización en terminal POS Caja 3",
+                Descripcion = "El servicio local de facturación devuelve timeout al consultar inventario.",
+                FechaCreacion = DateTime.UtcNow.AddHours(-2),
+                Estado = EstadoTicket.EnProceso,
+                Prioridad = PrioridadTicket.Critica,
+                UsuarioAsignado = "Carlos Mendoza"
+            },
+            new Ticket
+            {
+                Titulo = "Solicitud de alta de cuenta y permisos ERP",
+                Descripcion = "Crear credenciales de acceso para nuevo analista de logística.",
+                FechaCreacion = DateTime.UtcNow.AddMinutes(-45),
+                Estado = EstadoTicket.Abierto,
+                Prioridad = PrioridadTicket.Media,
+                UsuarioAsignado = null
+            },
+            new Ticket
+            {
+                Titulo = "Actualización de certificado SSL portal interno",
+                Descripcion = "Renovación preventiva de certificado en servidor web IIS.",
+                FechaCreacion = DateTime.UtcNow.AddDays(-1),
+                Estado = EstadoTicket.Resuelto,
+                Prioridad = PrioridadTicket.Baja,
+                UsuarioAsignado = "Bastian Contreras"
+            }
+        );
+        db.SaveChanges();
+    }
 }
 
-// 5. Aplicar middleware de CORS (Debe ir antes de MapControllers y Authorization)
+// 6. Habilitar Swagger en todos los entornos y servirlo en la raíz "/"
+app.UseSwagger();
+app.UseSwaggerUI(options =>
+{
+    options.SwaggerEndpoint("/swagger/v1/swagger.json", "Helpdesk API .NET 10 v1");
+    options.RoutePrefix = string.Empty;
+});
+
 app.UseCors("AllowAll");
 
-app.UseHttpsRedirection();
+if (app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
+
 app.UseAuthorization();
 app.MapControllers();
 
