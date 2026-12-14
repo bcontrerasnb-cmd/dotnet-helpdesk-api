@@ -316,3 +316,4 @@ document.getElementById('btnRefresh').addEventListener('click', fetchTickets);
 
 // Inicializar
 fetchTickets();
+
